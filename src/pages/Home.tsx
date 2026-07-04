@@ -335,7 +335,7 @@ function HowItWorksSection() {
         </h2>
 
         <div ref={cardsRef} className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          {steps.map((step, i) => (
+          {steps.map((step) => (
             <div
               key={step.num}
               className="relative p-8 rounded-lg border transition-all duration-300 hover:-translate-y-0.5"

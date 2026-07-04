@@ -1,0 +1,43 @@
+import type { BargeSpecs } from './types';
+
+export const defaultBargeSpecs: BargeSpecs = {
+  loa: 60,
+  beam: 12,
+  depth: 4,
+  draft: 2.5,
+  bargeType: 'deck',
+  cargoType: 'General Cargo',
+  dwt: 1500,
+  cargoSpecificGravity: 1.0,
+  deckLoadCapacity: 15,
+  framingSystem: 'transverse',
+  frameSpacing: 600,
+  transverseBulkheads: [5, 20, 40, 55],
+  longitudinalBulkheads: [],
+  collisionBulkhead: 5,
+  bowShape: 'raked',
+  bowRakeLength: 4,
+  bowSwimAngle: 45,
+  sternShape: 'square',
+  sternRakeLength: 0,
+  bottomProfile: 'flat',
+  vBottomAngle: 0,
+  manholes: [
+    { id: 'MH1', x: 10, y: 0, diameter: 0.6 },
+    { id: 'MH2', x: 30, y: 0, diameter: 0.6 },
+    { id: 'MH3', x: 50, y: 0, diameter: 0.6 },
+  ],
+  hatches: [
+    { id: 'H1', x: 15, y: 0, width: 8, length: 3 },
+    { id: 'H2', x: 35, y: 0, width: 8, length: 3 },
+  ],
+  mooringGear: [
+    { id: 'B1', x: 2, y: 5, type: 'bollard' },
+    { id: 'B2', x: 58, y: 5, type: 'bollard' },
+    { id: 'B3', x: 2, y: -5, type: 'bollard' },
+    { id: 'B4', x: 58, y: -5, type: 'bollard' },
+  ],
+  spudWells: [],
+  projectNumber: 'BF-2025-001',
+  designerName: 'Naval Architect',
+};
