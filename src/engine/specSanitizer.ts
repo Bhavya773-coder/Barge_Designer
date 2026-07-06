@@ -241,3 +241,73 @@ export function sanitizeSpecs(raw: Partial<BargeSpecs>, base: BargeSpecs): Barge
       typeof raw.designerName === 'string' && raw.designerName ? raw.designerName : base.designerName,
   };
 }
+
+/**
+ * Lenient JSON parser that recovers structured data from malformed AI outputs.
+ * Handles unquoted keys, trailing commas, comments, single quotes, and raw key-value lines.
+ */
+export function parseLenientJSON(text: string): any {
+  // Try clean JSON parse first
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    // Continue to cleanup
+  }
+
+  let cleaned = text.trim();
+
+  // 1. Remove comments
+  cleaned = cleaned.replace(/\/\*[\s\S]*?\*\/|([^\\:]|^)\/\/.*$/gm, '$1');
+
+  // 2. Replace single quotes with double quotes
+  cleaned = cleaned.replace(/'/g, '"');
+
+  // 3. Fix unquoted keys
+  cleaned = cleaned.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+
+  // 4. Remove trailing commas
+  cleaned = cleaned.replace(/,(\s*[\]}])/g, '$1');
+
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    // Continue to regex extractor fallback
+  }
+
+  // 5. Fallback: Regex key-value extractor
+  const obj: any = {};
+  
+  // Extract numeric values: "key": value
+  const numRegex = /"([a-zA-Z0-9_]+)"\s*:\s*(-?\d+(?:\.\d+)?)/g;
+  let match;
+  while ((match = numRegex.exec(cleaned)) !== null) {
+    obj[match[1]] = parseFloat(match[2]);
+  }
+
+  // Extract string values: "key": "value"
+  const strRegex = /"([a-zA-Z0-9_]+)"\s*:\s*"([^"]*)"/g;
+  while ((match = strRegex.exec(cleaned)) !== null) {
+    obj[match[1]] = match[2];
+  }
+
+  // Extract boolean values: "key": true/false
+  const boolRegex = /"([a-zA-Z0-9_]+)"\s*:\s*(true|false)/g;
+  while ((match = boolRegex.exec(cleaned)) !== null) {
+    obj[match[1]] = match[2] === 'true';
+  }
+
+  // Extract arrays of numbers: "key": [1, 2, 3]
+  const arrRegex = /"([a-zA-Z0-9_]+)"\s*:\s*\[\s*([^\]]*)\s*\]/g;
+  while ((match = arrRegex.exec(cleaned)) !== null) {
+    const key = match[1];
+    const vals = match[2].split(',').map(v => parseFloat(v.trim())).filter(Number.isFinite);
+    obj[key] = vals;
+  }
+
+  if (Object.keys(obj).length > 0) {
+    return obj;
+  }
+
+  throw new Error("Unable to extract valid JSON data");
+}
+

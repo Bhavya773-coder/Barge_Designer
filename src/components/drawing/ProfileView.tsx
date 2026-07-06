@@ -253,18 +253,24 @@ function ProfileViewComponent({ geometry, specs, showGrid, showDimensions }: Pro
         </>
       )}
 
-      {/* Title block (moved to top-right of the viewport to prevent bow overlap) */}
-      <g transform={`translate(${loa - 24}, ${viewBoxY + 1})`}>
-        <rect x={0} y={0} width={22} height={5} fill="#0D1117" fillOpacity={0.95} stroke="#94A3B8" strokeWidth={0.06} />
-        <line x1={0} y1={2.5} x2={22} y2={2.5} stroke="#94A3B8" strokeWidth={0.04} />
-        <line x1={13} y1={0} x2={13} y2={5} stroke="#94A3B8" strokeWidth={0.04} />
-        <text x={0.5} y={1.5} fill="#00D4FF" fontSize={0.55} fontWeight="bold">BARGEFORGE GA</text>
-        <text x={0.5} y={2.2} fill="#94A3B8" fontSize={0.45}>BARGE DESIGN SYSTEM</text>
-        <text x={13.5} y={1.5} fill="#94A3B8" fontSize={0.45}>Scale: Auto</text>
-        <text x={13.5} y={2.2} fill="#94A3B8" fontSize={0.45}>{new Date().toLocaleDateString()}</text>
-        <text x={0.5} y={3.8} fill="#94A3B8" fontSize={0.45}>LOA: {loa.toFixed(1)}m | d: {draft.toFixed(1)}m | Δ: {geometry.displacement.toFixed(0)}t</text>
-        <text x={13.5} y={3.8} fill="#00D4FF" fontSize={0.45}>Profile View</text>
-      </g>
+      {/* Title block (dynamically placed to avoid superstructure at stern and collision bulkhead at bow) */}
+      {(() => {
+        const titleBlockX = specs.isSelfPropelled ? 22 : 2;
+        const titleBlockY = viewBoxY + 1;
+        return (
+          <g transform={`translate(${titleBlockX}, ${titleBlockY})`}>
+            <rect x={0} y={0} width={22} height={5} fill="#0D1117" fillOpacity={0.95} stroke="#94A3B8" strokeWidth={0.06} />
+            <line x1={0} y1={2.5} x2={22} y2={2.5} stroke="#94A3B8" strokeWidth={0.04} />
+            <line x1={13} y1={0} x2={13} y2={5} stroke="#94A3B8" strokeWidth={0.04} />
+            <text x={0.5} y={1.5} fill="#00D4FF" fontSize={0.55} fontWeight="bold">BARGEFORGE GA</text>
+            <text x={0.5} y={2.2} fill="#94A3B8" fontSize={0.45}>BARGE DESIGN SYSTEM</text>
+            <text x={13.5} y={1.5} fill="#94A3B8" fontSize={0.45}>Scale: Auto</text>
+            <text x={13.5} y={2.2} fill="#94A3B8" fontSize={0.45}>{new Date().toLocaleDateString()}</text>
+            <text x={0.5} y={3.8} fill="#94A3B8" fontSize={0.45}>LOA: {loa.toFixed(1)}m | d: {draft.toFixed(1)}m | Δ: {geometry.displacement.toFixed(0)}t</text>
+            <text x={13.5} y={3.8} fill="#00D4FF" fontSize={0.45}>Profile View</text>
+          </g>
+        );
+      })()}
     </svg>
   );
 }

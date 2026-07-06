@@ -156,70 +156,69 @@ export default function SpecForm({ specs, onChange, geometry, validation, onOpen
 
       {/* Scrollable Form Content */}
       <div className="flex-1 overflow-y-auto" style={{ backgroundColor: '#111827' }}>
-        {formTab === 'wizard' ? (
+        <div style={{ display: formTab === 'wizard' ? 'block' : 'none' }}>
           <CoDesignerChat
             specs={specs}
             geometry={geometry}
             validation={validation}
             onApplySpecs={onChange}
           />
-        ) : (
-          <>
-            {/* Validation Panel */}
-            <div data-validation-panel>
-              <ValidationPanel validation={validation} />
-            </div>
+        </div>
+        <div style={{ display: formTab === 'manual' ? 'block' : 'none' }}>
+          {/* Validation Panel */}
+          <div data-validation-panel>
+            <ValidationPanel validation={validation} />
+          </div>
 
-            <DimensionsSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('dimensions')}
-              onToggle={() => toggleSection('dimensions')}
-            />
-            <TypeSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('type')}
-              onToggle={() => toggleSection('type')}
-            />
-            <DeckSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('deck')}
-              onToggle={() => toggleSection('deck')}
-            />
-            <BulkheadSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('bulkhead')}
-              onToggle={() => toggleSection('bulkhead')}
-            />
-            <BowSternSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('bowstern')}
-              onToggle={() => toggleSection('bowstern')}
-            />
-            <DeckFeaturesSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('deckfeatures')}
-              onToggle={() => toggleSection('deckfeatures')}
-            />
-            <MooringSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('mooring')}
-              onToggle={() => toggleSection('mooring')}
-            />
-            <SpudSection
-              specs={specs}
-              onChange={handleChange}
-              isExpanded={expanded.has('spud')}
-              onToggle={() => toggleSection('spud')}
-            />
-          </>
-        )}
+          <DimensionsSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('dimensions')}
+            onToggle={() => toggleSection('dimensions')}
+          />
+          <TypeSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('type')}
+            onToggle={() => toggleSection('type')}
+          />
+          <DeckSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('deck')}
+            onToggle={() => toggleSection('deck')}
+          />
+          <BulkheadSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('bulkhead')}
+            onToggle={() => toggleSection('bulkhead')}
+          />
+          <BowSternSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('bowstern')}
+            onToggle={() => toggleSection('bowstern')}
+          />
+          <DeckFeaturesSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('deckfeatures')}
+            onToggle={() => toggleSection('deckfeatures')}
+          />
+          <MooringSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('mooring')}
+            onToggle={() => toggleSection('mooring')}
+          />
+          <SpudSection
+            specs={specs}
+            onChange={handleChange}
+            isExpanded={expanded.has('spud')}
+            onToggle={() => toggleSection('spud')}
+          />
+        </div>
       </div>
 
       {/* Panel Footer */}

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Bot, User, Loader2 } from 'lucide-react';
 import type { BargeSpecs, BargeGeometry, DesignValidation } from '@/engine/types';
 import { sendCoDesignerMessage, type ChatMessage } from '@/engine/aiService';
-import { sanitizeSpecs } from '@/engine/specSanitizer';
+import { sanitizeSpecs, parseLenientJSON } from '@/engine/specSanitizer';
 
 interface Props {
   specs: BargeSpecs;
@@ -36,7 +36,7 @@ export default function CoDesignerChat({ specs, geometry, validation, onApplySpe
     if (jsonMatch && jsonMatch[1]) {
       try {
         const cleaned = jsonMatch[1].trim();
-        const parsed = JSON.parse(cleaned);
+        const parsed = parseLenientJSON(cleaned);
         // Simple sanity check of keys
         if (parsed.loa || parsed.beam || parsed.bargeType) {
           // Sanitize before applying so the co-designer can never push an
