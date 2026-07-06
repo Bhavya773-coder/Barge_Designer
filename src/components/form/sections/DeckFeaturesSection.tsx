@@ -8,13 +8,12 @@ interface Props {
   onToggle: () => void;
 }
 
-let manholeCounter = 10;
-let hatchCounter = 10;
+// Use timestamp-based IDs to avoid module-level mutable counters
 
 export default function DeckFeaturesSection({ specs, onChange, isExpanded, onToggle }: Props) {
   const addManhole = () => {
     const newMh: Manhole = {
-      id: `MH${manholeCounter++}`,
+      id: `MH${Date.now()}`,
       x: specs.loa / 2,
       y: 0,
       diameter: 0.6,
@@ -33,7 +32,7 @@ export default function DeckFeaturesSection({ specs, onChange, isExpanded, onTog
 
   const addHatch = () => {
     const newHatch: Hatch = {
-      id: `H${hatchCounter++}`,
+      id: `H${Date.now()}`,
       x: specs.loa / 2,
       y: 0,
       width: 3,

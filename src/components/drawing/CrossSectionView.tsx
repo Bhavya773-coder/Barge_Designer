@@ -13,10 +13,57 @@ function pointsToPath(points: { x: number; y: number }[]): string {
   return `M ${points[0].x} ${points[0].y} ` + points.slice(1).map((p) => `L ${p.x} ${p.y}`).join(' ');
 }
 
+/**
+ * Helper component to draw text with an automatic background knockout mask
+ * to prevent overlap with drawing lines.
+ */
+function MaskedText({ x, y, children, fill, fontSize, textAnchor = 'middle', transform }: {
+  x: number;
+  y: number;
+  children: React.ReactNode;
+  fill: string;
+  fontSize: number;
+  textAnchor?: 'start' | 'middle' | 'end';
+  transform?: string;
+}) {
+  const textStr = String(children);
+  const textWidthEstimate = textStr.length * fontSize * 0.55;
+  const textHeight = fontSize * 1.25;
+  
+  let rx = x - textWidthEstimate / 2;
+  if (textAnchor === 'start') rx = x;
+  if (textAnchor === 'end') rx = x - textWidthEstimate;
+
+  const ry = y - fontSize * 0.95;
+
+  return (
+    <g transform={transform}>
+      <rect
+        x={rx - 0.15}
+        y={ry}
+        width={textWidthEstimate + 0.3}
+        height={textHeight}
+        fill="#0D1117"
+        opacity={0.9}
+        rx={0.1}
+      />
+      <text x={x} y={y} textAnchor={textAnchor} fill={fill} fontSize={fontSize}>
+        {children}
+      </text>
+    </g>
+  );
+}
+
+/**
+ * Cross-Section View — GA plan detail level.
+ * Features: Double bottom plating, side frame girders, bilge corner brackets,
+ * deck brackets, tank compartment division outlines, and text knockouts.
+ */
 function CrossSectionViewComponent({ geometry, specs, showGrid, showDimensions }: Props) {
   const { beam, depth, draft, framingSystem, frameSpacing } = specs;
   const {
     sectionHull, sectionFrames, sectionBulkheads, sectionTanks,
+    sectionDoubleBottom, sectionBrackets, sectionGirders,
     freeboard,
   } = geometry;
 
@@ -24,10 +71,10 @@ function CrossSectionViewComponent({ geometry, specs, showGrid, showDimensions }
   const padLeft = 6;
   const padRight = 6;
   const padTop = 4;
-  const padBottom = 4;
+  const padBottom = 6;
   const viewBoxW = beam + padLeft + padRight;
   const viewBoxH = depth + padTop + padBottom;
-  const viewBox = `${-halfBeam - padLeft} ${-padTop} ${viewBoxW} ${viewBoxH}`;
+  const viewBox = `${-halfBeam - padLeft} ${-(depth + padTop)} ${viewBoxW} ${viewBoxH}`;
 
   const gridMajor = 2;
   const gridMinor = 0.5;
@@ -49,7 +96,6 @@ function CrossSectionViewComponent({ geometry, specs, showGrid, showDimensions }
         <marker id="section-arrow" viewBox="0 0 10 8" refX="10" refY="4" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 4 L 0 8 z" fill="#94A3B8" />
         </marker>
-        {/* Tank hatching */}
         <pattern id="tank-hatch" width={0.25} height={0.25} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1={0} y1={0} x2={0} y2={0.25} stroke="#475569" strokeWidth={0.03} opacity={0.4} />
         </pattern>
@@ -58,99 +104,112 @@ function CrossSectionViewComponent({ geometry, specs, showGrid, showDimensions }
       {/* Background grid */}
       {showGrid && (
         <>
-          <rect x={-halfBeam - padLeft} y={-padTop} width={viewBoxW} height={viewBoxH} fill="url(#section-grid-minor)" />
-          <rect x={-halfBeam - padLeft} y={-padTop} width={viewBoxW} height={viewBoxH} fill="url(#section-grid-major)" />
+          <rect x={-halfBeam - padLeft} y={-(depth + padTop)} width={viewBoxW} height={viewBoxH} fill="url(#section-grid-minor)" />
+          <rect x={-halfBeam - padLeft} y={-(depth + padTop)} width={viewBoxW} height={viewBoxH} fill="url(#section-grid-major)" />
         </>
       )}
 
-      {/* Centerline (vertical dash-dot at X=0) */}
-      <line x1={0} y1={0} x2={0} y2={depth} stroke="#EF4444" strokeWidth={0.06} strokeDasharray="0.8,0.4,0.2,0.4" />
+      {/* Drawing group — flipped Y so keel (Y=0) is at bottom */}
+      <g transform="scale(1,-1)">
+        {/* Centerline */}
+        <line x1={0} y1={0} x2={0} y2={depth} stroke="#EF4444" strokeWidth={0.06} strokeDasharray="0.8,0.4,0.2,0.4" />
 
-      {/* Tank hatching */}
-      {sectionTanks.map((tank, i) => (
-        <path key={`tank-${i}`} d={pointsToPath(tank)} fill="url(#tank-hatch)" stroke="none" />
-      ))}
+        {/* Tank division hatching */}
+        {sectionTanks.map((tank, i) => (
+          <path key={`tank-${i}`} d={pointsToPath(tank)} fill="url(#tank-hatch)" stroke="none" />
+        ))}
 
-      {/* Section hull outline */}
-      <path d={pointsToPath(sectionHull)} fill="none" stroke="#FFFFFF" strokeWidth={0.15} strokeLinejoin="round" />
+        {/* Double Bottom plating */}
+        {sectionDoubleBottom.length > 0 && (
+          <line x1={sectionDoubleBottom[0].x} y1={sectionDoubleBottom[0].y} x2={sectionDoubleBottom[1].x} y2={sectionDoubleBottom[1].y} stroke="#FFFFFF" strokeWidth={0.1} />
+        )}
 
-      {/* Deck line */}
-      <line x1={-halfBeam} y1={depth} x2={halfBeam} y2={depth} stroke="#E2E8F0" strokeWidth={0.12} />
+        {/* Structural corner brackets */}
+        {sectionBrackets.map((bracket, i) => (
+          <path key={`bracket-${i}`} d={pointsToPath(bracket)} fill="#1A2332" stroke="#FFFFFF" strokeWidth={0.08} />
+        ))}
 
-      {/* Keel line */}
-      <line x1={-halfBeam} y1={0} x2={halfBeam} y2={0} stroke="#475569" strokeWidth={0.08} />
+        {/* Longitudinal deck girders */}
+        {sectionGirders.map((girder, i) => (
+          <path key={`girder-${i}`} d={pointsToPath(girder)} fill="#111827" stroke="#94A3B8" strokeWidth={0.06} />
+        ))}
 
-      {/* Waterline */}
-      <line x1={-halfBeam} y1={draft} x2={halfBeam} y2={draft} stroke="#00D4FF" strokeWidth={0.12} strokeDasharray="0.8,0.4" />
+        {/* Section hull outline */}
+        <path d={pointsToPath(sectionHull)} fill="none" stroke="#FFFFFF" strokeWidth={0.15} strokeLinejoin="round" />
 
-      {/* Frame lines */}
-      {sectionFrames.map((frame, i) => (
-        <line
-          key={`sec-frame-${i}`}
-          x1={frame[0].x} y1={frame[0].y} x2={frame[1].x} y2={frame[1].y}
-          stroke="#475569" strokeWidth={0.06} strokeDasharray="0.3,0.15"
-        />
-      ))}
+        {/* Deck line */}
+        <line x1={-halfBeam} y1={depth} x2={halfBeam} y2={depth} stroke="#E2E8F0" strokeWidth={0.12} />
 
-      {/* Bulkhead lines */}
-      {sectionBulkheads.map((bh, i) => (
-        <line
-          key={`sec-bhd-${i}`}
-          x1={bh[0].x} y1={bh[0].y} x2={bh[1].x} y2={bh[1].y}
-          stroke="#F97316" strokeWidth={0.12}
-        />
-      ))}
+        {/* Keel line */}
+        <line x1={-halfBeam} y1={0} x2={halfBeam} y2={0} stroke="#475569" strokeWidth={0.08} />
 
-      {/* ========== DIMENSIONS ========== */}
+        {/* Waterline */}
+        <line x1={-halfBeam} y1={draft} x2={halfBeam} y2={draft} stroke="#00D4FF" strokeWidth={0.12} strokeDasharray="0.8,0.4" />
+
+        {/* Frame profile lines */}
+        {sectionFrames.map((frame, i) => (
+          <line
+            key={`sec-frame-${i}`}
+            x1={frame[0].x} y1={frame[0].y} x2={frame[1].x} y2={frame[1].y}
+            stroke="#475569" strokeWidth={0.06} strokeDasharray="0.3,0.15"
+          />
+        ))}
+
+        {/* Bulkheads */}
+        {sectionBulkheads.map((bh, i) => (
+          <line
+            key={`sec-bhd-${i}`}
+            x1={bh[0].x} y1={bh[0].y} x2={bh[1].x} y2={bh[1].y}
+            stroke="#F97316" strokeWidth={0.12}
+          />
+        ))}
+      </g>
+
+      {/* ========== DIMENSIONS (screen coordinates, unflipped) ========== */}
       {showDimensions && (
         <>
           {/* Beam dimension */}
-          <line x1={-halfBeam} y1={depth + 2.5} x2={halfBeam} y2={depth + 2.5} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
-          <line x1={-halfBeam} y1={depth + 0.2} x2={-halfBeam} y2={depth + 2.7} stroke="#94A3B8" strokeWidth={0.04} />
-          <line x1={halfBeam} y1={depth + 0.2} x2={halfBeam} y2={depth + 2.7} stroke="#94A3B8" strokeWidth={0.04} />
-          <text x={0} y={depth + 3.5} textAnchor="middle" fill="#94A3B8" fontSize={0.55}>
+          <line x1={-halfBeam} y1={3.2} x2={halfBeam} y2={3.2} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
+          <line x1={-halfBeam} y1={0.2} x2={-halfBeam} y2={3.5} stroke="#94A3B8" strokeWidth={0.04} />
+          <line x1={halfBeam} y1={0.2} x2={halfBeam} y2={3.5} stroke="#94A3B8" strokeWidth={0.04} />
+          <MaskedText x={0} y={4.2} fill="#94A3B8" fontSize={0.55}>
             B = {beam.toFixed(1)} m
-          </text>
+          </MaskedText>
 
           {/* Depth dimension */}
-          <line x1={halfBeam + 3} y1={0} x2={halfBeam + 3} y2={depth} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
+          <line x1={halfBeam + 3} y1={0} x2={halfBeam + 3} y2={-depth} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
           <line x1={halfBeam + 2.7} y1={0} x2={halfBeam + 3.3} y2={0} stroke="#94A3B8" strokeWidth={0.04} />
-          <line x1={halfBeam + 2.7} y1={depth} x2={halfBeam + 3.3} y2={depth} stroke="#94A3B8" strokeWidth={0.04} />
-          <text x={halfBeam + 4.2} y={depth / 2} textAnchor="middle" fill="#94A3B8" fontSize={0.55} transform={`rotate(90, ${halfBeam + 4.2}, ${depth / 2})`}>
+          <line x1={halfBeam + 2.7} y1={-depth} x2={halfBeam + 3.3} y2={-depth} stroke="#94A3B8" strokeWidth={0.04} />
+          <MaskedText x={halfBeam + 4.2} y={-depth / 2} fill="#94A3B8" fontSize={0.55} transform={`rotate(90, ${halfBeam + 4.2}, ${-depth / 2})`}>
             D = {depth.toFixed(1)} m
-          </text>
+          </MaskedText>
 
           {/* Draft dimension */}
-          <line x1={-halfBeam - 3} y1={0} x2={-halfBeam - 3} y2={draft} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
+          <line x1={-halfBeam - 3} y1={0} x2={-halfBeam - 3} y2={-draft} stroke="#94A3B8" strokeWidth={0.06} markerStart="url(#section-arrow)" markerEnd="url(#section-arrow)" />
           <line x1={-halfBeam - 3.3} y1={0} x2={-halfBeam - 2.7} y2={0} stroke="#94A3B8" strokeWidth={0.04} />
-          <line x1={-halfBeam - 3.3} y1={draft} x2={-halfBeam - 2.7} y2={draft} stroke="#94A3B8" strokeWidth={0.04} />
-          <text x={-halfBeam - 4.2} y={draft / 2} textAnchor="middle" fill="#00D4FF" fontSize={0.5} transform={`rotate(-90, ${-halfBeam - 4.2}, ${draft / 2})`}>
+          <line x1={-halfBeam - 3.3} y1={-draft} x2={-halfBeam - 2.7} y2={-draft} stroke="#94A3B8" strokeWidth={0.04} />
+          <MaskedText x={-halfBeam - 4.2} y={-draft / 2} fill="#00D4FF" fontSize={0.5} transform={`rotate(-90, ${-halfBeam - 4.2}, ${-draft / 2})`}>
             d = {draft.toFixed(1)} m
-          </text>
+          </MaskedText>
 
           {/* Freeboard */}
-          <text x={1.5} y={depth - freeboard / 2} textAnchor="start" fill="#F97316" fontSize={0.5}>
+          <MaskedText x={-1.5} y={-(depth - freeboard / 2)} textAnchor="end" fill="#F97316" fontSize={0.55}>
             FB = {freeboard.toFixed(1)} m
-          </text>
+          </MaskedText>
 
           {/* Frame spacing note */}
-          <text x={0} y={-1.5} textAnchor="middle" fill="#475569" fontSize={0.45}>
-            {framingSystem === 'transverse' ? 'Transverse' : 'Longitudinal'} framing @ {frameSpacing} mm
-          </text>
+          <MaskedText x={0} y={-(depth + 1.5)} fill="#94A3B8" fontSize={0.45}>
+            {framingSystem.toUpperCase()} framing @ {frameSpacing} mm
+          </MaskedText>
         </>
       )}
 
-      {/* Title block */}
-      <g transform={`translate(${halfBeam - 14}, ${depth - 5.5})`}>
-        <rect x={0} y={0} width={18} height={5} fill="#0D1117" fillOpacity={0.9} stroke="#94A3B8" strokeWidth={0.06} />
-        <line x1={0} y1={2.5} x2={18} y2={2.5} stroke="#94A3B8" strokeWidth={0.04} />
-        <line x1={10} y1={0} x2={10} y2={5} stroke="#94A3B8" strokeWidth={0.04} />
-        <text x={0.5} y={1.5} fill="#94A3B8" fontSize={0.5}>BARGEFORGE AI</text>
-        <text x={0.5} y={2.2} fill="#94A3B8" fontSize={0.4}>BARGE DESIGN SYSTEM</text>
-        <text x={10.5} y={1.5} fill="#94A3B8" fontSize={0.4}>Scale: Auto</text>
-        <text x={10.5} y={2.2} fill="#94A3B8" fontSize={0.4}>{new Date().toLocaleDateString()}</text>
-        <text x={0.5} y={4} fill="#94A3B8" fontSize={0.4}>Midship Section</text>
-        <text x={10.5} y={4} fill="#94A3B8" fontSize={0.4}>D: {depth.toFixed(1)} m</text>
+      {/* Title block (moved to top-right of the viewport to prevent overlap with bottom dimension line) */}
+      <g transform={`translate(${halfBeam - 3.5}, ${-(depth + padTop) + 0.5})`}>
+        <rect x={0} y={0} width={9} height={3.5} fill="#0D1117" fillOpacity={0.95} stroke="#94A3B8" strokeWidth={0.06} />
+        <line x1={0} y1={1.75} x2={9} y2={1.75} stroke="#94A3B8" strokeWidth={0.04} />
+        <text x={0.5} y={1.1} fill="#00D4FF" fontSize={0.45} fontWeight="bold">BARGEFORGE GA</text>
+        <text x={0.5} y={2.8} fill="#94A3B8" fontSize={0.35}>Section View</text>
       </g>
     </svg>
   );

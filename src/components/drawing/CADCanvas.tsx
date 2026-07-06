@@ -216,10 +216,13 @@ export default function CADCanvas({ geometry, specs }: CADCanvasProps) {
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#22C55E' }} />
           <span className="text-[11px]" style={{ color: '#22C55E' }}>Drawing up to date</span>
           <span className="text-[11px] ml-2" style={{ color: '#64748B' }}>{viewLabels[activeView]}</span>
+          <span className="text-[11px] ml-4 font-mono" style={{ color: '#00D4FF' }}>
+            Δ: {geometry.displacement.toFixed(0)}t | Cb: {geometry.blockCoefficient.toFixed(2)} | GM: {geometry.gmEstimate.toFixed(2)}m
+          </span>
         </div>
         <span className="text-[11px] font-mono" style={{ color: '#64748B' }}>Scale: Auto</span>
         <span className="text-[11px] font-mono" style={{ color: '#64748B' }}>
-          X: {cursorPos.x.toFixed(1)} | Y: {cursorPos.y.toFixed(1)}
+          X: {cursorPos.x.toFixed(1)} | Y: {cursorPos.y.toFixed(1)} m
         </span>
       </div>
     </div>

@@ -83,8 +83,8 @@ export default function DeckSection({ specs, onChange, isExpanded, onToggle }: P
           {/* Frame Spacing */}
           <div>
             <label className="block text-xs font-medium mb-1" style={{ color: '#94A3B8' }}>Frame Spacing</label>
-            <div className="flex gap-2">
-              {[600, 750].map((spacing) => (
+            <div className="flex gap-2 mb-2">
+              {[500, 600, 750].map((spacing) => (
                 <button
                   key={spacing}
                   onClick={() => onChange({ frameSpacing: spacing })}
@@ -99,10 +99,26 @@ export default function DeckSection({ specs, onChange, isExpanded, onToggle }: P
                 </button>
               ))}
             </div>
+            <div className="relative">
+              <input
+                type="number"
+                value={specs.frameSpacing || ''}
+                onChange={(e) => onChange({ frameSpacing: parseFloat(e.target.value) || 0 })}
+                min={300}
+                max={1200}
+                step={50}
+                placeholder="Custom spacing"
+                className="w-full h-9 px-2.5 rounded text-sm font-mono outline-none transition-all duration-200"
+                style={{ backgroundColor: '#1A2332', border: '1px solid #334155', color: '#F1F5F9' }}
+                onFocus={(e) => { e.currentTarget.style.borderColor = '#00D4FF'; e.currentTarget.style.boxShadow = '0 0 0 2px rgba(0,212,255,0.15)'; }}
+                onBlur={(e) => { e.currentTarget.style.borderColor = '#334155'; e.currentTarget.style.boxShadow = 'none'; }}
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-mono" style={{ color: '#00D4FF' }}>mm</span>
+            </div>
           </div>
 
           <p className="mt-2 text-[11px]" style={{ color: '#64748B' }}>
-            Standard: 600mm (transverse) or 750mm (longitudinal).
+            Standard: 500–600mm (transverse) or 600–750mm (longitudinal). Range: 300–1200mm.
           </p>
         </div>
       )}

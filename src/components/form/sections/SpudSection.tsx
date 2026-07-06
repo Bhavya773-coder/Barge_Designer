@@ -8,15 +8,13 @@ interface Props {
   onToggle: () => void;
 }
 
-let spudCounter = 10;
-
 export default function SpudSection({ specs, onChange, isExpanded, onToggle }: Props) {
   // Only show if spud barge
   if (specs.bargeType !== 'spud') return null;
 
   const addSpud = () => {
     const newSw: SpudWell = {
-      id: `SW${spudCounter++}`,
+      id: `SW${Date.now()}`,
       x: specs.loa / 2,
       y: 0,
       diameter: 0.6,

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import {
@@ -7,23 +7,33 @@ import {
   HelpCircle,
   FileInput,
   ChevronLeft,
+  Upload,
 } from 'lucide-react';
 import type { BargeSpecs } from '@/engine/types';
 import { defaultBargeSpecs } from '@/engine/defaultSpecs';
 import { computeGeometry } from '@/engine/geometry';
+import { validateDesign } from '@/engine/validationRules';
 import { exportToJSON, getTimestamp } from '@/components/drawing/ExportUtils';
 import SpecForm from '@/components/form/SpecForm';
 import CADCanvas from '@/components/drawing/CADCanvas';
+import ReportPanel from '@/components/report/ReportPanel';
 
 export default function Designer() {
   const navigate = useNavigate();
   const [specs, setSpecs] = useState<BargeSpecs>(defaultBargeSpecs);
   const [mobileFormOpen, setMobileFormOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Debounced geometry computation (200ms)
   const geometry = useMemo(() => {
     return computeGeometry(specs);
   }, [specs]);
+
+  // Validation computation
+  const validation = useMemo(() => {
+    return validateDesign(specs, geometry);
+  }, [specs, geometry]);
 
   // Auto-save to localStorage every 5s of inactivity
   useEffect(() => {
@@ -52,8 +62,36 @@ export default function Designer() {
 
   const handleExportJSON = useCallback(() => {
     const ts = getTimestamp();
-    exportToJSON(specs, `bargeforge_specs_${specs.projectNumber}_${ts}.json`);
+    exportToJSON(specs, `bargeforge_specs_${specs.projectNumber || 'draft'}_${ts}.json`);
   }, [specs]);
+
+  const handleImportJSON = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string);
+        // Basic validation of import structure
+        if (parsed.loa && parsed.beam && parsed.depth) {
+          setSpecs((prev) => ({ ...prev, ...parsed }));
+          alert('Specifications imported successfully.');
+        } else {
+          alert('Invalid specification file. Missing required dimensions.');
+        }
+      } catch (err) {
+        alert('Failed to parse specification JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    // Reset file input value so same file can be imported again
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
+
+  const triggerImport = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
 
   const handleReset = useCallback(() => {
     if (window.confirm('Clear all specifications and reset to defaults?')) {
@@ -64,6 +102,15 @@ export default function Designer() {
 
   return (
     <div className="h-[100dvh] flex flex-col overflow-hidden" style={{ backgroundColor: '#0B0E14' }}>
+      {/* Hidden file input for import */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleImportJSON}
+        accept=".json"
+        style={{ display: 'none' }}
+      />
+
       {/* ====== DESIGNER NAVBAR ====== */}
       <motion.header
         initial={{ y: -56 }}
@@ -113,6 +160,7 @@ export default function Designer() {
             <span>Specs</span>
           </button>
 
+          {/* Reset button */}
           <button
             onClick={handleReset}
             className="hidden sm:flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded transition-colors"
@@ -123,6 +171,19 @@ export default function Designer() {
           >
             <RotateCcw size={14} />
             <span className="hidden lg:inline">Reset</span>
+          </button>
+
+          {/* Import JSON button */}
+          <button
+            onClick={triggerImport}
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded transition-colors"
+            style={{ color: '#94A3B8', backgroundColor: 'transparent' }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = '#00D4FF'; e.currentTarget.style.backgroundColor = '#1E2A3A'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.backgroundColor = 'transparent'; }}
+            title="Import Specs JSON"
+          >
+            <Upload size={14} />
+            <span className="hidden sm:inline">Import</span>
           </button>
 
           {/* Export dropdown */}
@@ -197,7 +258,13 @@ export default function Designer() {
           >
             <div className="w-10 h-1 rounded-full" style={{ backgroundColor: '#334155' }} />
           </div>
-          <SpecForm specs={specs} onChange={handleSpecsChange} />
+          <SpecForm
+            specs={specs}
+            onChange={handleSpecsChange}
+            geometry={geometry}
+            validation={validation}
+            onOpenReport={() => setIsReportOpen(true)}
+          />
         </motion.aside>
 
         {/* Mobile overlay */}
@@ -219,6 +286,15 @@ export default function Designer() {
           <CADCanvas geometry={geometry} specs={specs} />
         </motion.div>
       </div>
+
+      {/* AI Report slide-over panel */}
+      <ReportPanel
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        specs={specs}
+        geometry={geometry}
+        validation={validation}
+      />
     </div>
   );
 }

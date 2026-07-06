@@ -114,6 +114,23 @@ export default function TypeSection({ specs, onChange, isExpanded, onToggle }: P
             </p>
           )}
 
+          {/* Classification Society */}
+          <div className="mb-3">
+            <label className="block text-xs font-medium mb-1" style={{ color: '#94A3B8' }}>Classification Society</label>
+            <select
+              value={specs.classificationSociety || 'ABS'}
+              onChange={(e) => handleChange('classificationSociety', e.target.value)}
+              className="w-full h-9 px-2.5 rounded text-sm outline-none transition-all duration-200 appearance-none"
+              style={{ backgroundColor: '#1A2332', border: '1px solid #334155', color: '#F1F5F9' }}
+              onFocus={(e) => { e.currentTarget.style.borderColor = '#00D4FF'; }}
+              onBlur={(e) => { e.currentTarget.style.borderColor = '#334155'; }}
+            >
+              <option value="ABS">ABS (American Bureau of Shipping)</option>
+              <option value="IRS">IRS (Indian Register of Shipping)</option>
+              <option value="Lloyds">Lloyds Register</option>
+            </select>
+          </div>
+
           {/* Specific Gravity */}
           <div>
             <label className="block text-xs font-medium mb-1" style={{ color: '#94A3B8' }}>

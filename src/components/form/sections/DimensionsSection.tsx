@@ -24,9 +24,7 @@ export default function DimensionsSection({ specs, onChange, isExpanded, onToggl
   const handleChange = (field: keyof BargeSpecs, value: number) => {
     const err = validate(field, value);
     setErrors((prev) => ({ ...prev, [field]: err }));
-    if (!err) {
-      onChange({ [field]: value });
-    }
+    onChange({ [field]: value });
   };
 
   const fields = [
@@ -117,8 +115,23 @@ export default function DimensionsSection({ specs, onChange, isExpanded, onToggl
               {freeboard.toFixed(2)} m
             </span>
           </div>
+          {/* Ratio displays */}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="px-2 py-1 rounded text-xs" style={{ backgroundColor: '#1A2332' }}>
+              <span style={{ color: '#64748B' }}>L/B: </span>
+              <span className="font-mono" style={{ color: '#00D4FF' }}>
+                {specs.beam > 0 ? (specs.loa / specs.beam).toFixed(2) : '0.00'}
+              </span>
+            </div>
+            <div className="px-2 py-1 rounded text-xs" style={{ backgroundColor: '#1A2332' }}>
+              <span style={{ color: '#64748B' }}>B/D: </span>
+              <span className="font-mono" style={{ color: '#00D4FF' }}>
+                {specs.depth > 0 ? (specs.beam / specs.depth).toFixed(2) : '0.00'}
+              </span>
+            </div>
+          </div>
           <p className="mt-2 text-[11px]" style={{ color: '#64748B' }}>
-            LOA = total length bow to stern. Draft must be less than Depth.
+            LOA = total length bow to stern. Draft must be less than Depth. Typical L/B is 4–7, B/D is 2–4.
           </p>
         </div>
       )}

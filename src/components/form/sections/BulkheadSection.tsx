@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LayoutPanelLeft } from 'lucide-react';
 import type { BargeSpecs } from '@/engine/types';
 
@@ -13,6 +13,15 @@ export default function BulkheadSection({ specs, onChange, isExpanded, onToggle 
   const [tbInput, setTbInput] = useState(specs.transverseBulkheads.join(', '));
   const [lbInput, setLbInput] = useState(specs.longitudinalBulkheads.join(', '));
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Sync with external updates (like reset or import)
+  useEffect(() => {
+    setTbInput(specs.transverseBulkheads.join(', '));
+  }, [specs.transverseBulkheads]);
+
+  useEffect(() => {
+    setLbInput(specs.longitudinalBulkheads.join(', '));
+  }, [specs.longitudinalBulkheads]);
 
   const validateTB = (val: string): string => {
     if (!val.trim()) return '';

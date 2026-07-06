@@ -10,12 +10,10 @@ interface Props {
 
 const mooringTypes: MooringPoint['type'][] = ['bollard', 'bitt', 'chock', 'smit_bracket'];
 
-let mooringCounter = 10;
-
 export default function MooringSection({ specs, onChange, isExpanded, onToggle }: Props) {
   const addMooring = () => {
     const newMp: MooringPoint = {
-      id: `M${mooringCounter++}`,
+      id: `M${Date.now()}`,
       x: specs.loa / 2,
       y: 0,
       type: 'bollard',
