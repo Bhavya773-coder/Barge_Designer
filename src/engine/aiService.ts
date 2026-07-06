@@ -200,12 +200,14 @@ Rules:
 2. Collision bulkhead must be placed at 5% to 8% of LOA. For example, for LOA ${loa}m, collision bulkhead should be around ${(loa * 0.06).toFixed(1)}m.
 3. Select appropriate barge type: 'deck', 'hopper', 'tank', 'split_hopper', or 'spud'.
 4. Select appropriate bow shape: 'raked' or 'spoon', and stern shape: 'square', 'raked', or 'skeg'.
-5. Mooring gear: Place 4 to 8 mooring points at the corners and sides of the deck.
-6. Return a valid JSON object matching the specs schema. Do NOT wrap in markdown blocks, do NOT write explanations. Output ONLY raw JSON.
+5. Deck features (mooring gear, manholes, hatches, spud wells) are placed automatically by the design engine — return them as empty arrays [].
+6. A barge is an UNPOWERED, unmanned pontoon by default. Set "isSelfPropelled": true ONLY for tug / anchor-handling / support vessels; otherwise false.
+7. Return a valid JSON object matching the specs schema. Do NOT wrap in markdown blocks, do NOT write explanations. Output ONLY raw JSON.
 
 JSON Schema format:
 {
   "bargeType": "deck" | "hopper" | "tank" | "split_hopper" | "spud",
+  "isSelfPropelled": boolean,
   "cargoType": "string describing cargo",
   "dwt": number (estimated capacity in tonnes),
   "cargoSpecificGravity": number (e.g. 1.0),
@@ -222,18 +224,10 @@ JSON Schema format:
   "sternRakeLength": number (rake length in meters),
   "bottomProfile": "flat" | "v_bottom",
   "vBottomAngle": number (in degrees),
-  "manholes": [
-    { "id": "MH1", "x": number, "y": number, "diameter": 0.6 }
-  ],
-  "hatches": [
-    { "id": "H1", "x": number, "y": number, "width": number, "length": number }
-  ],
-  "mooringGear": [
-    { "id": "B1", "x": number, "y": number, "type": "bollard" | "bitt" | "chock" | "smit_bracket" }
-  ],
-  "spudWells": [
-    { "id": "SW1", "x": number, "y": number, "diameter": 0.6 }
-  ]
+  "manholes": [],
+  "hatches": [],
+  "mooringGear": [],
+  "spudWells": []
 }`;
 
   const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {

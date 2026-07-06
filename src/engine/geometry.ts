@@ -15,7 +15,7 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
     transverseBulkheads, longitudinalBulkheads,
     collisionBulkhead, frameSpacing, framingSystem,
     manholes, hatches, mooringGear, spudWells,
-    bargeType,
+    bargeType, isSelfPropelled,
   } = specs;
 
   // ============ BASIC HYDROSTATICS & RATIOS ============
@@ -172,16 +172,21 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
       });
     }
   } else if (bowShape === 'spoon') {
-    // Spoon bow curves from deck to keel
-    const rakeStartX = loa - bowRakeLength;
-    const steps = 8;
+    // Spoon bow curves from deck (at bow tip) down to keel further aft.
+    // Use bowRakeLength if provided, otherwise a sensible default so a spoon
+    // bow never collapses into a vertical (square) line.
+    const spoonLength = bowRakeLength > 0.5 ? bowRakeLength : loa * 0.06;
+    const rakeStartX = loa - spoonLength;
+    const steps = 10;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       profileHull.push({
-        x: rakeStartX + t * bowRakeLength,
+        x: loa - t * spoonLength,
         y: depth * Math.pow(1 - t, 2),
       });
     }
+    // keep rakeStartX referenced for clarity of intent
+    void rakeStartX;
   } else {
     // Square bow goes straight down to keel
     profileHull.push({ x: loa, y: 0 });
@@ -282,7 +287,10 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
   const shEnd = shStart + shLength;
   const tierHeight = 2.4;
 
-  if (loa > 25) {
+  // Only manned / self-propelled barges carry a deckhouse, wheelhouse, funnel
+  // and engines. A standard barge is an unpowered flat pontoon, so drawing this
+  // machinery on every hull made designs read as ships/tugs, not barges.
+  if (isSelfPropelled && loa > 25) {
     // Tier 1 (Accommodations)
     profileSuperstructure.push([
       { x: shStart, y: depth },
@@ -366,8 +374,10 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
 
   // Deck outline with tapered rakes
   const planHull: Point[] = [];
-  if (bowShape === 'raked') {
-    const rakeStartX = loa - bowRakeLength;
+  const bowIsTapered = bowShape === 'raked' || bowShape === 'spoon';
+  if (bowIsTapered) {
+    const taperLen = bowRakeLength > 0.5 ? bowRakeLength : loa * 0.06;
+    const rakeStartX = loa - taperLen;
     const taperWidth = beam * 0.92;
     planHull.push({ x: 0, y: -beam / 2 });
     planHull.push({ x: 0, y: beam / 2 });
@@ -420,7 +430,7 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
   // 1. Superstructure Outline on Main Deck
   const planSuperstructure: Point[][] = [];
   const planConsole: Point[] = [];
-  if (loa > 25) {
+  if (isSelfPropelled && loa > 25) {
     planSuperstructure.push([
       { x: shStart, y: -beam * 0.4 },
       { x: shStart, y: beam * 0.4 },
@@ -445,7 +455,7 @@ export function computeGeometry(specs: BargeSpecs): BargeGeometry {
   const planEngines: Point[][] = [];
   const planGenerators: Point[][] = [];
   
-  if (loa > 25) {
+  if (isSelfPropelled && loa > 25) {
     // Twin main engines (positioned aft in engine room)
     const engLength = 3.5;
     const engWidth = 1.2;

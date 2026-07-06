@@ -49,6 +49,10 @@ export interface BargeSpecs {
   // Spud Wells (for spud barges)
   spudWells: SpudWell[];
 
+  // Propulsion / manning — barges are unpowered pontoons by default.
+  // Only when true does the GA draw a deckhouse, wheelhouse, funnel and engines.
+  isSelfPropelled: boolean;
+
   // Classification Society
   classificationSociety: 'ABS' | 'IRS' | 'Lloyds';
 

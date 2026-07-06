@@ -38,6 +38,7 @@ export const defaultBargeSpecs: BargeSpecs = {
     { id: 'B4', x: 58, y: -5, type: 'bollard' },
   ],
   spudWells: [],
+  isSelfPropelled: false,
   classificationSociety: 'ABS',
   projectNumber: 'BF-2025-001',
   designerName: 'Naval Architect',

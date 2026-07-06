@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Bot, Sparkles, Loader2 } from 'lucide-react';
 import type { BargeSpecs } from '@/engine/types';
 import { generateSpecsFromWizard } from '@/engine/aiService';
+import { sanitizeSpecs } from '@/engine/specSanitizer';
 
 interface Props {
   specs: BargeSpecs;
@@ -26,18 +27,24 @@ export default function AIWizard({ specs, onApplySpecs, onDone }: Props) {
 
     try {
       const wizardSpecs = await generateSpecsFromWizard(purpose, region, loa, beam, depth, draft);
-      
-      // Merge AI specs with other defaults
-      const finalSpecs: BargeSpecs = {
-        ...specs,
-        ...wizardSpecs,
-        // Override with exact basic dimensions user put
-        loa,
-        beam,
-        depth,
-        draft,
-        projectNumber: `AI-${Math.floor(1000 + Math.random() * 9000)}`,
-      };
+
+      // Run the AI output through the deterministic sanitizer. This clamps every
+      // value into a valid range and procedurally places deck features so nothing
+      // can float off the hull, regardless of what the model returned.
+      const finalSpecs = sanitizeSpecs(
+        {
+          ...wizardSpecs,
+          // User's exact basic dimensions always win.
+          loa,
+          beam,
+          depth,
+          draft,
+          // A tug / anchor-handling vessel is the one manned, powered case.
+          isSelfPropelled: /tug|anchor|support/i.test(purpose),
+          projectNumber: `AI-${Math.floor(1000 + Math.random() * 9000)}`,
+        },
+        specs
+      );
 
       onApplySpecs(finalSpecs);
       onDone(); // Switch tab

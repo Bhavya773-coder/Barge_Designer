@@ -72,7 +72,25 @@ export default function TypeSection({ specs, onChange, isExpanded, onToggle }: P
             </select>
           </div>
 
-          {/* Cargo Type */}
+          {/* Self-Propelled / Manned toggle */}
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <label className="block text-xs font-medium" style={{ color: '#94A3B8' }}>Self-Propelled / Manned</label>
+              <p className="text-[10px]" style={{ color: '#64748B' }}>Adds deckhouse, wheelhouse &amp; engines (tugs/support only)</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChange({ isSelfPropelled: !specs.isSelfPropelled })}
+              className="relative w-10 h-5 rounded-full transition-colors duration-200 shrink-0"
+              style={{ backgroundColor: specs.isSelfPropelled ? '#00D4FF' : '#334155' }}
+              aria-pressed={specs.isSelfPropelled}
+            >
+              <span
+                className="absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform duration-200"
+                style={{ transform: specs.isSelfPropelled ? 'translateX(22px)' : 'translateX(2px)' }}
+              />
+            </button>
+          </div>
           <div className="mb-3">
             <label className="block text-xs font-medium mb-1" style={{ color: '#94A3B8' }}>Cargo Type</label>
             <input
